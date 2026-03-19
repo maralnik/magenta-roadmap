@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magenta — Team Dashboard</title>
+    <style>
+        :root {
+            --ink: #0a0e1a;
+            --ink-2: #131829;
+            --ink-3: #1e2538;
+            --slate: #6b7a94;
+            --slate-light: #8d9bb5;
+            --border: #2a3348;
+            --border-light: #364158;
+            --surface: #111628;
+            --surface-2: #161c30;
+            --white: #ffffff;
+            --accent: #d946a8;
+            --accent-light: #e879c0;
+            --accent-soft: rgba(217, 70, 168, 0.12);
+            --green: #34d399;
+            --green-soft: rgba(52, 211, 153, 0.12);
+            --orange: #fbbf24;
+            --orange-soft: rgba(251, 191, 36, 0.12);
+            --red: #f87171;
+            --red-soft: rgba(248, 113, 113, 0.12);
+            --blue: #60a5fa;
+            --blue-soft: rgba(96, 165, 250, 0.12);
+            --purple: #a78bfa;
+            --purple-soft: rgba(167, 139, 250, 0.12);
+            --nav-height: 52px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', system-ui, sans-serif;
+            color: var(--slate-light);
+            line-height: 1.55;
+            font-size: 14px;
+            -webkit-font-smoothing: antialiased;
+            background: var(--ink);
+        }
+
+        /* Nav */
+        .nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(10, 14, 26, 0.9);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            height: var(--nav-height);
+        }
+        .nav-inner {
+            max-width: 1100px; margin: 0 auto; padding: 0 24px;
+            display: flex; align-items: center; height: 100%; gap: 24px;
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 8px;
+            text-decoration: none; flex-shrink: 0;
+        }
+        .nav-brand svg { width: 24px; height: 24px; }
+        .nav-brand span { font-size: 14px; font-weight: 700; color: var(--white); }
+        .nav-links { display: flex; gap: 2px; list-style: none; }
+        .nav-links a {
+            display: block; padding: 5px 10px; font-size: 12px; font-weight: 500;
+            color: var(--slate); text-decoration: none; border-radius: 5px;
+            white-space: nowrap; transition: all 0.15s;
+        }
+        .nav-links a:hover { color: var(--white); background: var(--ink-3); }
+        .nav-links a.active { color: var(--accent-light); background: var(--accent-soft); }
+        .nav-ts { margin-left: auto; font-size: 11px; color: var(--slate); }
+        .nav-hamburger {
+            display: none; background: none; border: none;
+            color: var(--slate-light); cursor: pointer; padding: 6px; margin-left: auto;
+        }
+        .nav-hamburger svg { width: 18px; height: 18px; }
+
+        /* Layout */
+        .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+        section { padding: 48px 0; }
+        .dark-section { background: var(--ink-2); }
+        .section-header {
+            display: flex; align-items: baseline; gap: 12px;
+            margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .section-title {
+            font-size: 1.15em; font-weight: 800; color: var(--white);
+            letter-spacing: -0.5px;
+        }
+        .section-count {
+            font-size: 0.78em; color: var(--slate);
+            background: var(--ink-3); padding: 2px 8px; border-radius: 4px;
+        }
+
+        /* Urgent banner */
+        .urgent-banner {
+            background: var(--red-soft); border: 1px solid rgba(248, 113, 113, 0.25);
+            border-radius: 8px; padding: 14px 18px; margin-bottom: 24px;
+            display: flex; align-items: start; gap: 10px;
+        }
+        .urgent-banner .icon { color: var(--red); font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+        .urgent-banner .text { font-size: 0.88em; color: var(--slate-light); }
+        .urgent-banner strong { color: var(--white); }
+        .urgent-banner .date { color: var(--red); font-weight: 700; }
+
+        /* Pipeline cards */
+        .pipeline-grid {
+            display: grid; grid-template-columns: 1fr; gap: 12px;
+        }
+        .deal-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 10px; padding: 18px 20px;
+            display: grid; grid-template-columns: 200px 1fr; gap: 20px;
+            transition: border-color 0.15s;
+        }
+        .deal-card:hover { border-color: var(--border-light); }
+        .deal-card.urgent { border-left: 3px solid var(--red); }
+        .deal-card.stalled { border-left: 3px solid var(--orange); }
+        .deal-card.healthy { border-left: 3px solid var(--green); }
+        .deal-card.new { border-left: 3px solid var(--blue); }
+
+        .deal-left { display: flex; flex-direction: column; gap: 6px; }
+        .deal-name { font-size: 1em; font-weight: 700; color: var(--white); }
+        .deal-amount { font-size: 0.95em; font-weight: 700; }
+        .deal-amount.large { color: var(--accent-light); }
+        .deal-stage {
+            display: inline-block; font-size: 0.72em; padding: 2px 8px;
+            border-radius: 10px; font-weight: 600; width: fit-content;
+        }
+        .deal-stage.production { color: var(--green); background: var(--green-soft); }
+        .deal-stage.closing { color: var(--orange); background: var(--orange-soft); }
+        .deal-stage.pilot { color: var(--blue); background: var(--blue-soft); }
+        .deal-stage.prospect { color: var(--slate); background: rgba(107,122,148,0.15); }
+        .deal-owner { font-size: 0.78em; color: var(--slate); }
+        .deal-health { font-size: 0.72em; font-weight: 600; margin-top: 2px; }
+        .deal-health.red { color: var(--red); }
+        .deal-health.orange { color: var(--orange); }
+        .deal-health.green { color: var(--green); }
+        .deal-health.blue { color: var(--blue); }
+
+        .deal-right {}
+        .deal-section-label {
+            font-size: 0.68em; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 1.5px; color: var(--slate); margin-bottom: 4px; margin-top: 10px;
+        }
+        .deal-section-label:first-child { margin-top: 0; }
+        .next-steps { list-style: none; }
+        .next-steps li {
+            padding: 4px 0 4px 18px; position: relative;
+            font-size: 0.88em; color: var(--slate-light);
+        }
+        .next-steps li::before {
+            content: ""; position: absolute; left: 0; top: 11px;
+            width: 8px; height: 8px; border-radius: 50%;
+            border: 2px solid var(--border-light); background: transparent;
+        }
+        .next-steps li.done::before { background: var(--green); border-color: var(--green); }
+        .next-steps li.urgent::before { background: var(--red); border-color: var(--red); }
+        .next-steps li.progress::before { background: var(--orange); border-color: var(--orange); }
+        .next-steps li strong { color: var(--white); font-weight: 600; }
+        .next-steps li .owner-tag {
+            font-size: 0.78em; padding: 1px 6px; border-radius: 3px;
+            background: var(--accent-soft); color: var(--accent-light);
+            font-weight: 600; margin-left: 4px;
+        }
+        .next-steps li .date-tag {
+            font-size: 0.78em; padding: 1px 6px; border-radius: 3px;
+            background: var(--ink-3); color: var(--slate-light);
+            margin-left: 4px;
+        }
+        .next-steps li .date-tag.overdue {
+            background: var(--red-soft); color: var(--red);
+        }
+        .blockers {
+            font-size: 0.82em; color: var(--red); margin-top: 4px;
+            padding-left: 18px;
+        }
+
+        /* Team view */
+        .team-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 12px;
+        }
+        .team-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px 18px;
+        }
+        .team-header {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+        }
+        .team-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75em; font-weight: 800; color: var(--white);
+            flex-shrink: 0;
+        }
+        .team-name { font-size: 0.95em; font-weight: 700; color: var(--white); }
+        .team-role { font-size: 0.78em; color: var(--slate); }
+        .team-tasks { list-style: none; }
+        .team-tasks li {
+            padding: 5px 0 5px 14px; position: relative;
+            font-size: 0.85em; border-bottom: 1px solid var(--border);
+        }
+        .team-tasks li:last-child { border-bottom: none; }
+        .team-tasks li::before {
+            content: ""; position: absolute; left: 0; top: 12px;
+            width: 6px; height: 6px; border-radius: 50%;
+        }
+        .team-tasks li.active::before { background: var(--green); }
+        .team-tasks li.next::before { background: var(--orange); }
+        .team-tasks li.blocked::before { background: var(--red); }
+        .team-tasks li .task-text { color: var(--slate-light); }
+        .team-tasks li .task-customer {
+            font-size: 0.78em; padding: 1px 6px; border-radius: 3px;
+            background: var(--blue-soft); color: var(--blue);
+            font-weight: 500;
+        }
+
+        /* Calendar */
+        .cal-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .cal-month {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px 14px;
+        }
+        .cal-title {
+            font-size: 0.92em; font-weight: 700; color: var(--white);
+            text-align: center; margin-bottom: 10px;
+        }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+        .cal-hdr {
+            font-size: 0.68em; font-weight: 700; color: var(--slate);
+            text-align: center; padding: 6px 0; text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .cal-cell {
+            min-height: 60px; padding: 3px 2px; border-radius: 4px;
+            border: 1px solid transparent;
+        }
+        .cal-cell:not(.empty):hover { background: var(--ink-3); }
+        .cal-cell.today { background: var(--accent-soft); border-color: rgba(217,70,168,0.3); }
+        .cal-cell.past .cal-num { opacity: 0.35; }
+        .cal-num {
+            font-size: 0.72em; font-weight: 600; color: var(--slate-light);
+            margin-bottom: 2px; text-align: center;
+        }
+        .cal-cell.today .cal-num { color: var(--accent-light); font-weight: 800; }
+        .cal-evt {
+            font-size: 0.58em; padding: 2px 4px; border-radius: 3px;
+            margin-bottom: 1px; white-space: nowrap; overflow: hidden;
+            text-overflow: ellipsis; font-weight: 600; cursor: default;
+            line-height: 1.4; display: block;
+        }
+        .cal-evt.urgent { background: var(--red-soft); color: var(--red); }
+        .cal-evt.warning { background: var(--orange-soft); color: var(--orange); }
+        .cal-evt.info { background: var(--blue-soft); color: var(--blue); }
+        .cal-evt.neutral { background: rgba(107,122,148,0.12); color: var(--slate-light); }
+        .cal-future {
+            margin-top: 20px; display: grid;
+            grid-template-columns: repeat(3, 1fr); gap: 10px;
+        }
+        .cal-future-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 14px 16px;
+        }
+        .cal-future-date {
+            font-size: 0.72em; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 1px; color: var(--slate); margin-bottom: 4px;
+        }
+        .cal-future-title { font-size: 0.88em; font-weight: 600; color: var(--white); }
+        .cal-future-detail { font-size: 0.78em; color: var(--slate); margin-top: 2px; }
+        .cal-future-tags { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+        .cal-future-tag {
+            font-size: 0.7em; padding: 1px 6px; border-radius: 3px; font-weight: 600;
+        }
+        .cal-future-tag.customer { background: var(--blue-soft); color: var(--blue); }
+        .cal-future-tag.owner { background: var(--accent-soft); color: var(--accent-light); }
+        .cal-future-tag.compliance { background: var(--purple-soft); color: var(--purple); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .nav-links.open {
+                display: flex; flex-direction: column;
+                position: absolute; top: var(--nav-height);
+                left: 0; right: 0; background: var(--ink);
+                border-bottom: 1px solid var(--border);
+                padding: 10px 24px; gap: 2px;
+            }
+            .nav-hamburger { display: block; }
+            .nav-ts { display: none; }
+            .deal-card { grid-template-columns: 1fr; gap: 12px; }
+            .team-grid { grid-template-columns: 1fr; }
+            .cal-wrap { grid-template-columns: 1fr; }
+            .cal-future { grid-template-columns: 1fr; }
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <div class="nav-inner">
+        <a href="#" class="nav-brand">
+            <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#d946a8"/><path d="M8 16L14 10L20 16L14 22Z" fill="white" opacity="0.9"/><path d="M14 16L20 10L26 16L20 22Z" fill="white" opacity="0.6"/></svg>
+            <span>Magenta</span>
+        </a>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="#pipeline" class="active">Pipeline</a></li>
+            <li><a href="#team">Team</a></li>
+            <li><a href="#timeline">Timeline</a></li>
+        </ul>
+        <span class="nav-ts">Week of Mar 16, 2026</span>
+        <button class="nav-hamburger" id="hamburger" aria-label="Menu">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+    </div>
+</nav>
+
+<section id="pipeline">
+    <div class="wrap">
+        <div id="urgentBanners"></div>
+        <div class="section-header">
+            <div class="section-title">Deal Pipeline</div>
+            <div class="section-count" id="pipelineCount"></div>
+        </div>
+        <div class="pipeline-grid" id="pipelineGrid"></div>
+    </div>
+</section>
+
+<section class="dark-section" id="team">
+    <div class="wrap">
+        <div class="section-header">
+            <div class="section-title">Team Focus — This Week</div>
+        </div>
+        <div class="team-grid" id="teamGrid"></div>
+    </div>
+</section>
+
+<section id="timeline">
+    <div class="wrap">
+        <div class="section-header">
+            <div class="section-title">Upcoming Deadlines & Milestones</div>
+        </div>
+        <div class="timeline" id="timelineList"></div>
+    </div>
+</section>
+
+<footer style="padding:24px 0;border-top:1px solid var(--border);text-align:center;font-size:0.78em;color:var(--slate);">
+    <div class="wrap">Magenta — Internal Dashboard &middot; Updated Mar 18, 2026</div>
+</footer>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────
+
+const deals = [
+    {
+        name: "Radiant Nuclear",
+        amount: "$240K/yr",
+        amountClass: "large",
+        stage: "production",
+        stageLabel: "Active Pilot",
+        owner: "Yaron",
+        health: "green",
+        healthLabel: "Healthy — weekly cadence",
+        status: "healthy",
+        meddpicc: "26/32",
+        nextSteps: [
+            { text: "Draft expansion order form", owner: "Yaron", status: "" },
+            { text: "Build pilot ROI one-pager (700+ invoices matched, 32% auto-approval)", owner: "Yaron", status: "" },
+            { text: "Validate Dom Lin's signature authority ceiling", owner: "Yaron", status: "" },
+            { text: "Re-engage 4 champions who haven't attended in 35+ days", owner: "Marc", status: "urgent" },
+            { text: "Ship WF3 (PO Promise Date Tracking) — requirements gathering", owner: "Dave", status: "" }
+        ],
+        blockers: ["FedRAMP certification (summer 2026) is hard gate for expansion"],
+        workflows: "AP Invoice (live, 700+ matched) · Receiving Inspection (live, 100+ pkgs/mo) · PO Tracking (scoping)"
+    },
+    {
+        name: "Impulse Space",
+        amount: "$30K",
+        amountClass: "",
+        stage: "pilot",
+        stageLabel: "Contract Sent",
+        owner: "Yaron",
+        health: "orange",
+        healthLabel: "Mixed — PO due in 5 days",
+        status: "urgent",
+        meddpicc: "22/32",
+        nextSteps: [
+            { text: "PO countersignature — due Mar 23", owner: "Yaron", status: "urgent", date: "Mar 23", overdue: false },
+            { text: "Unblock WF3 (Supplier Data Pkg) — 3 follow-ups unanswered, Jorge dark 40+ days", owner: "Marc", status: "urgent" },
+            { text: "Continue weekly 1:1s with Mark on Scheduling workflow", owner: "Dave", status: "progress" },
+            { text: "Instruction Generation (WF1) — ~1,000 work instructions needed", owner: "Dave", status: "" }
+        ],
+        blockers: ["Manufacturo transition in April could absorb WF1/WF2", "WF3 thread dark for 40+ days"],
+        workflows: "Scheduling (active) · Instruction Gen (scoping) · Supplier Data Pkg (stalled) · NCR (future)"
+    },
+    {
+        name: "Apex",
+        amount: "$135K",
+        amountClass: "large",
+        stage: "closing",
+        stageLabel: "Contract Sent — 125+ days",
+        owner: "Yaron",
+        health: "red",
+        healthLabel: "Stalled — contract sent Nov 12, no VP engagement",
+        status: "stalled",
+        meddpicc: "16/32",
+        nextSteps: [
+            { text: "Re-engage Chris Froschauer (VP Supply Chain) — last contact Dec 8 (99 days)", owner: "Yaron", status: "urgent" },
+            { text: "Identify Economic Buyer — Max Benassi (CTO) targeted, no meeting", owner: "Marc", status: "urgent" },
+            { text: "AP/Invoice Processing expansion — Mar 12 onsite follow-up", owner: "Dave", status: "progress" },
+            { text: "Close foundational process gaps blocking WF3 (Receiving EIDP)", owner: "Dave", status: "" }
+        ],
+        blockers: ["VP+ contacts have zero recent engagement", "Single-threaded in Manufacturing Engineering", "25 users active but contract unsigned"],
+        workflows: "Process Plan (validated, 70% time savings) · Receiving EIDP (testing) · BOM Review (eval) · AP Invoice (new)"
+    },
+    {
+        name: "Singer",
+        amount: "$180K",
+        amountClass: "large",
+        stage: "closing",
+        stageLabel: "Closing — paused",
+        owner: "Yaron",
+        health: "orange",
+        healthLabel: "Paused — needs reactivation",
+        status: "stalled",
+        meddpicc: "—",
+        nextSteps: [
+            { text: "Reactivate deal — determine blocker for pause", owner: "Yaron", status: "" },
+            { text: "BOM Comparison (Car Variants) — follow-up PR needed", owner: "Dave", status: "" },
+            { text: "Clear to Build workflow scoping", owner: "Dave", status: "" }
+        ],
+        blockers: ["Deal paused — reason unclear"],
+        workflows: "BOM Comparison (MRP + variants) · Clear to Build (scoping)"
+    },
+    {
+        name: "Vast Space",
+        amount: "$20K",
+        amountClass: "",
+        stage: "pilot",
+        stageLabel: "Decision Maker Bought In",
+        owner: "Marc",
+        health: "orange",
+        healthLabel: "Mixed — CIO champion but security obstacles",
+        status: "new",
+        meddpicc: "19/32",
+        nextSteps: [
+            { text: "Overcome security team obstacles (Max Wolfe building competing internal tool)", owner: "Marc", status: "urgent" },
+            { text: "Get Mike Bernard testing Process Plan Comparison with real data", owner: "Dave", status: "" },
+            { text: "Schedule formal meeting (none in 26 days)", owner: "Marc", status: "" },
+            { text: "Containment/NCR workflow — 'most painful weekly task' at Vast", owner: "Dave", status: "" }
+        ],
+        blockers: ["Build-vs-buy risk (~30%)", "Security team actively blocking", "Compliance approval timeline months-long"],
+        workflows: "Process Plan (demo testing) · NCR/Containment (priority 2) · Supplier Data Pkg (available)"
+    },
+    {
+        name: "Varda",
+        amount: "Scoping",
+        amountClass: "",
+        stage: "pilot",
+        stageLabel: "NDA In Progress",
+        owner: "Marc",
+        health: "blue",
+        healthLabel: "New — 1:1 follow-ups scheduled",
+        status: "new",
+        meddpicc: "—",
+        nextSteps: [
+            { text: "Complete NDA process", owner: "Kilay", status: "progress" },
+            { text: "1:1 workflow scoping sessions (Statusing, Supplier Data Pkg, AP)", owner: "Marc", status: "" },
+            { text: "Demo 3 workflows to up to 6 attendees", owner: "Yaron", status: "" }
+        ],
+        blockers: [],
+        workflows: "Weekly Statusing · Supplier Data Pkg · AP Invoice"
+    },
+    {
+        name: "Widget Makers",
+        amount: "Pilot",
+        amountClass: "",
+        stage: "pilot",
+        stageLabel: "Active Onboarding",
+        owner: "Dave",
+        health: "green",
+        healthLabel: "Active — workflows being cleaned up",
+        status: "healthy",
+        meddpicc: "—",
+        nextSteps: [
+            { text: "Clean up workflows and prep handoff to Joey", owner: "Dave", status: "progress" },
+            { text: "NCR health report (weekly Slack/email summary)", owner: "Dave", status: "" },
+            { text: "Standardize NCR ticket fields in Jira", owner: "Dave", status: "" }
+        ],
+        blockers: [],
+        workflows: "Receiving Inspection · Scheduling · NCR (building)"
+    },
+    {
+        name: "AMCA",
+        amount: "Scoping",
+        amountClass: "",
+        stage: "pilot",
+        stageLabel: "Active Calls",
+        owner: "Yaron",
+        health: "blue",
+        healthLabel: "New — Accounting + GM calls",
+        status: "new",
+        meddpicc: "—",
+        nextSteps: [
+            { text: "AP Invoice workflow demo for accounting team", owner: "Yaron", status: "" },
+            { text: "Supplier Data Package Generation scoping", owner: "Dave", status: "" }
+        ],
+        blockers: [],
+        workflows: "AP Invoice · Scheduling · Supplier Data Pkg Gen"
+    },
+    {
+        name: "Abbott",
+        amount: "New",
+        amountClass: "",
+        stage: "prospect",
+        stageLabel: "Prospect",
+        owner: "Marc",
+        health: "blue",
+        healthLabel: "New prospect",
+        status: "new",
+        meddpicc: "—",
+        nextSteps: [
+            { text: "Discovery call — audit response acceleration use case", owner: "Marc", status: "" }
+        ],
+        blockers: [],
+        workflows: "Audit response (TBD)"
+    }
+];
+
+const team = [
+    {
+        name: "Yaron Alfi",
+        role: "CEO — Deals & Customer Relationships",
+        color: "#d946a8",
+        initials: "YA",
+        source: "WKO 26W11, Impulse Stakeholders",
+        tasks: [
+            { text: "Productionalize Invoice Review — confirm Radiant 'launch'", customer: "Radiant", status: "active" },
+            { text: "Impulse: PO countersignature — due Mar 23", customer: "Impulse", status: "active" },
+            { text: "Begin improving Supplier Data Package Review", customer: "Radiant", status: "active" },
+            { text: "Validate Scheduling Workflow with Impulse + Amca", customer: "Impulse", status: "active" },
+            { text: "Kickoff recruiting — meeting 3 recruiters this week", customer: "", status: "active" },
+            { text: "Make progress on deals: Impulse, VAST, Varda, Abbott, Amca", customer: "", status: "next" },
+            { text: "Review partnership efforts — Manufacturo call on 26th", customer: "", status: "next" }
+        ]
+    },
+    {
+        name: "Marc Daniels",
+        role: "Sales & Partnerships",
+        color: "#60a5fa",
+        initials: "MD",
+        source: "WKO 26W11, Marketing Meeting 2/19",
+        tasks: [
+            { text: "Get Supplier Data Pkg Review into production at Radiant", customer: "Radiant", status: "active" },
+            { text: "Negotiate proposal at Impulse", customer: "Impulse", status: "active" },
+            { text: "Get Mike Bernard at Vast using product", customer: "Vast", status: "active" },
+            { text: "Progress on AP workflow at Apex", customer: "Apex", status: "active" },
+            { text: "Get WidgetMakers using product", customer: "Widget Makers", status: "active" },
+            { text: "Get 1:1s scheduled with Varda", customer: "Varda", status: "next" },
+            { text: "Security page — went through edits, should ship", customer: "", status: "next" },
+            { text: "Establish recruiting target companies + optimal profile", customer: "", status: "next" },
+            { text: "Milestone a few weeks out at Millennium", customer: "Millennium", status: "next" }
+        ]
+    },
+    {
+        name: "Maral Abbasinik",
+        role: "Product & Customer Engagement",
+        color: "#f472b6",
+        initials: "MA",
+        source: "Impulse Stakeholders, Marketing Meeting",
+        tasks: [
+            { text: "Weekly 1:1 with Mark Nakanishi — Scheduling workflow (every Tue since Feb 24)", customer: "Impulse", status: "active" },
+            { text: "Analyze scheduling data from Mark for cross-team production planning", customer: "Impulse", status: "active" },
+            { text: "Vast: Created #ext-magenta-vast channel, coordinating engagement", customer: "Vast", status: "active" },
+            { text: "Speaker for Magenta Overview Video", customer: "", status: "next" }
+        ]
+    },
+    {
+        name: "Dave Wilson",
+        role: "Engineering — Workflows, Integrations, Inspection",
+        color: "#34d399",
+        initials: "DW",
+        source: "WKO 26W11, WKO 26W07",
+        tasks: [
+            { text: "Ship metrics for workflows", customer: "", status: "active" },
+            { text: "Turn work to receiving inspection improvements", customer: "", status: "active" },
+            { text: "Separate invoice vs review workspaces for Radiant", customer: "Radiant", status: "active" },
+            { text: "Email setup with agent to recognize EIDP package pieces", customer: "", status: "active" },
+            { text: "Widget Makers: Clean up workflows, NCR health report for Joey", customer: "Widget Makers", status: "active" },
+            { text: "RBAC design — finer-grained permissions for customer orgs", customer: "", status: "next" },
+            { text: "Data platform design — collect/aggregate metrics at scale", customer: "", status: "next" },
+            { text: "Re-evaluate workspaces UX", customer: "", status: "next" }
+        ]
+    },
+    {
+        name: "Davide Semenzin",
+        role: "CTO — Architecture, Infra, Compliance",
+        color: "#a78bfa",
+        initials: "DS",
+        source: "WKO 26W11, Compliance Status 3/17",
+        tasks: [
+            { text: "FedRAMP: 20 hrs this week — Google pilot setup, finish CrowdStrike", customer: "", status: "active" },
+            { text: "Finish assured controls + client-side encryption", customer: "", status: "active" },
+            { text: "Deploy build inside GovCloud environment", customer: "", status: "active" },
+            { text: "SIEM: Finish CrowdStrike <> AWS and <> Google setup", customer: "", status: "active" },
+            { text: "Set up KPIs for business operation centers", customer: "", status: "next" },
+            { text: "SOC2: Schedule pentest, review Vanta evidence", customer: "", status: "next" },
+            { text: "MDM fix (stretch goal)", customer: "", status: "next" },
+            { text: "Review Configuration Management plan Appendix", customer: "", status: "next" }
+        ]
+    },
+    {
+        name: "Kilay Reinfeld",
+        role: "Operations, Partnerships, Finance",
+        color: "#f87171",
+        initials: "KR",
+        source: "Compliance Status 3/17, WKO 26W11, Marketing Meeting",
+        tasks: [
+            { text: "Gov Jira procurement deal — closing + software installation", customer: "", status: "active" },
+            { text: "Varda: NDA process completion", customer: "Varda", status: "active" },
+            { text: "Finish editing Magenta master voice doc, add to Confluence", customer: "", status: "next" },
+            { text: "Generate 3-5 social posts + 1 blog post to test messaging", customer: "", status: "next" },
+            { text: "Buy Jira (from Davide)", customer: "", status: "next" }
+        ]
+    },
+    {
+        name: "Marko Stankovic",
+        role: "Marketing",
+        color: "#818cf8",
+        initials: "MS",
+        source: "Marketing Meeting, Jira MTT",
+        tasks: [
+            { text: "Redesign home page and layout (MTT-28)", customer: "", status: "active" },
+            { text: "Build marketing material for each workflow (MTT-29)", customer: "", status: "active" },
+            { text: "Design workflow marketing & messaging (MTT-49)", customer: "", status: "next" },
+            { text: "Build list in Apollo (MTT-26)", customer: "", status: "next" },
+            { text: "Connect with Dave/Davide for GA tracking on Magenta app (MTT-50)", customer: "", status: "next" }
+        ]
+    }
+];
+
+const calendarEvents = [
+    { month: 3, day: 20, title: "Radiant check-in", detail: "Weekly Fri 3:30 PM PT — expansion order form, ROI draft.", urgency: "warning", tags: ["Radiant", "Yaron"] },
+    { month: 3, day: 23, title: "Impulse PO due", detail: "PO countersignature deadline. Contract sent, PO issued Feb 27.", urgency: "urgent", tags: ["Impulse", "Yaron"] },
+    { month: 3, day: 26, title: "Manufacturo call", detail: "Review partnership efforts with Manufacturo.", urgency: "info", tags: ["Yaron"] },
+    { month: 3, day: 27, title: "Radiant check-in", detail: "Weekly Fri 3:30 PM PT.", urgency: "warning", tags: ["Radiant", "Yaron"] },
+    { month: 3, day: 27, title: "Apex VP re-engage", detail: "Chris Froschauer last contacted Dec 8 (99 days). Contract stalled 125+ days.", urgency: "urgent", tags: ["Apex", "Yaron", "Marc"] },
+    { month: 3, day: 28, title: "Varda NDA + scoping", detail: "NDA in progress. 1:1 follow-ups for 3 workflows.", urgency: "info", tags: ["Varda", "Kilay", "Marc"] },
+    { month: 4, day: 3, title: "Radiant check-in", detail: "Weekly Fri 3:30 PM PT.", urgency: "warning", tags: ["Radiant", "Yaron"] },
+    { month: 4, day: 7, title: "Singer reactivation", detail: "$180K deal paused — determine blockers and re-engage.", urgency: "warning", tags: ["Singer", "Yaron"] },
+    { month: 4, day: 10, title: "Radiant check-in", detail: "Weekly Fri 3:30 PM PT.", urgency: "warning", tags: ["Radiant", "Yaron"] },
+    { month: 4, day: 14, title: "Manufacturo transition", detail: "Impulse: Manufacturo transition could absorb WF1 + WF2.", urgency: "urgent", tags: ["Impulse"] },
+    { month: 4, day: 17, title: "Radiant check-in", detail: "Weekly Fri 3:30 PM PT.", urgency: "warning", tags: ["Radiant", "Yaron"] },
+    { month: 4, day: 24, title: "Radiant check-in", detail: "Weekly Fri 3:30 PM PT.", urgency: "neutral", tags: ["Radiant", "Yaron"] },
+];
+
+const futureEvents = [
+    { date: "Q2 2026", title: "SOC2 audit", detail: "Pentest scheduling + system description in progress.", tags: [{ text: "Compliance", cls: "compliance" }, { text: "Kilay", cls: "owner" }, { text: "Davide", cls: "owner" }] },
+    { date: "Jun / Jul", title: "FedRAMP certification", detail: "Hard gate for Radiant expansion ($240K).", tags: [{ text: "Radiant", cls: "customer" }, { text: "Davide", cls: "owner" }, { text: "Compliance", cls: "compliance" }] },
+    { date: "H2 2026", title: "Series A planning", detail: "Target firms, warm intros, financial model.", tags: [{ text: "Yaron", cls: "owner" }, { text: "Davide", cls: "owner" }] }
+];
+
+// ─── RENDER ─────────────────────────────────────────────────────────
+
+function renderPipeline() {
+    // Urgent banners
+    const banners = document.getElementById('urgentBanners');
+    const urgentDeals = deals.filter(d => d.nextSteps.some(s => s.status === 'urgent'));
+    banners.innerHTML = urgentDeals.map(d => {
+        const urgentStep = d.nextSteps.find(s => s.status === 'urgent');
+        return `<div class="urgent-banner">
+            <span class="icon">!</span>
+            <div class="text"><strong>${d.name}:</strong> ${urgentStep.text}${urgentStep.date ? ` <span class="date">— ${urgentStep.date}</span>` : ''}</div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('pipelineCount').textContent = `${deals.length} deals · $605K+ pipeline`;
+
+    const grid = document.getElementById('pipelineGrid');
+    grid.innerHTML = deals.map(d => `
+        <div class="deal-card ${d.status}">
+            <div class="deal-left">
+                <div class="deal-name">${d.name}</div>
+                <div class="deal-amount ${d.amountClass}">${d.amount}</div>
+                <div class="deal-stage ${d.stage}">${d.stageLabel}</div>
+                <div class="deal-owner">Owner: ${d.owner}</div>
+                <div class="deal-health ${d.health}">${d.healthLabel}</div>
+                ${d.meddpicc !== '—' ? `<div style="font-size:0.72em;color:var(--slate);margin-top:2px">MEDDPICC: ${d.meddpicc}</div>` : ''}
+            </div>
+            <div class="deal-right">
+                <div class="deal-section-label">Next Steps to Advance</div>
+                <ul class="next-steps">
+                    ${d.nextSteps.map(s => `<li class="${s.status}">
+                        <span class="task-text">${s.text}</span>
+                        <span class="owner-tag">${s.owner}</span>
+                        ${s.date ? `<span class="date-tag${s.overdue ? ' overdue' : ''}">${s.date}</span>` : ''}
+                    </li>`).join('')}
+                </ul>
+                ${d.blockers.length ? `<div class="deal-section-label" style="margin-top:10px">Blockers</div><div class="blockers">${d.blockers.join(' · ')}</div>` : ''}
+                <div class="deal-section-label" style="margin-top:10px">Active Workflows</div>
+                <div style="font-size:0.82em;color:var(--slate)">${d.workflows}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderTeam() {
+    const grid = document.getElementById('teamGrid');
+    grid.innerHTML = team.map(t => `
+        <div class="team-card">
+            <div class="team-header">
+                <div class="team-avatar" style="background:${t.color}">${t.initials}</div>
+                <div>
+                    <div class="team-name">${t.name}</div>
+                    <div class="team-role">${t.role}</div>
+                </div>
+            </div>
+            <ul class="team-tasks">
+                ${t.tasks.map(task => `<li class="${task.status}">
+                    <span class="task-text">${task.text}</span>
+                    ${task.customer ? ` <span class="task-customer">${task.customer}</span>` : ''}
+                </li>`).join('')}
+            </ul>
+        </div>
+    `).join('');
+}
+
+function renderTimeline() {
+    const container = document.getElementById('timelineList');
+    const todayMonth = 3, todayDay = 18;
+
+    function renderMonth(year, month, monthName) {
+        const firstDay = new Date(year, month - 1, 1).getDay();
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const hdrs = ['S','M','T','W','T','F','S'];
+
+        let h = `<div class="cal-month"><div class="cal-title">${monthName} ${year}</div><div class="cal-grid">`;
+        hdrs.forEach(d => { h += `<div class="cal-hdr">${d}</div>`; });
+
+        for (let i = 0; i < firstDay; i++) h += `<div class="cal-cell empty"></div>`;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const isPast = month < todayMonth || (month === todayMonth && d < todayDay);
+            const isToday = month === todayMonth && d === todayDay;
+            const evts = calendarEvents.filter(e => e.month === month && e.day === d);
+            const cls = [isToday ? 'today' : '', isPast ? 'past' : ''].filter(Boolean).join(' ');
+
+            h += `<div class="cal-cell ${cls}"><div class="cal-num">${d}</div>`;
+            evts.forEach(e => {
+                h += `<div class="cal-evt ${e.urgency}" title="${e.tags.join(', ')}: ${e.detail}">${e.title}</div>`;
+            });
+            h += `</div>`;
+        }
+        h += `</div></div>`;
+        return h;
+    }
+
+    let html = `<div class="cal-wrap">`;
+    html += renderMonth(2026, 3, 'March');
+    html += renderMonth(2026, 4, 'April');
+    html += `</div>`;
+
+    html += `<div class="cal-future">`;
+    futureEvents.forEach(e => {
+        html += `<div class="cal-future-card">
+            <div class="cal-future-date">${e.date}</div>
+            <div class="cal-future-title">${e.title}</div>
+            <div class="cal-future-detail">${e.detail}</div>
+            <div class="cal-future-tags">${e.tags.map(t => `<span class="cal-future-tag ${t.cls}">${t.text}</span>`).join('')}</div>
+        </div>`;
+    });
+    html += `</div>`;
+
+    container.innerHTML = html;
+}
+
+// Init
+renderPipeline();
+renderTeam();
+renderTimeline();
+
+// Nav
+document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('navLinks').classList.toggle('open');
+});
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+        if (e.isIntersecting) {
+            navLinks.forEach(a => a.classList.remove('active'));
+            const l = document.querySelector(`.nav-links a[href="#${e.target.id}"]`);
+            if (l) l.classList.add('active');
+        }
+    });
+}, { rootMargin: '-40% 0px -60% 0px' });
+sections.forEach(s => obs.observe(s));
+navLinks.forEach(link => {
+    link.addEventListener('click', e => {
+        e.preventDefault();
+        document.getElementById(link.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth' });
+        document.getElementById('navLinks').classList.remove('open');
+    });
+});
+</script>
+</body>
+</html>
